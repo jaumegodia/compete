@@ -12,12 +12,14 @@ on:
         options: [full, dry, promos]
         default: full
       site:
-        description: 'Filtrar por texto de la URL (vacío = todas). En modo dry, URLs separadas por espacios.'
+        description: 'Filtrar por texto de la URL, varios separados por comas (vacío = todas). En modo dry, URLs separadas por espacios.'
         required: false
         default: ''
 
+# Una captura completa a la vez; las de webs concretas (altas de clientes nuevos) van en su propio grupo
+# para que dos altas seguidas no se cancelen entre sí (GitHub solo deja una ejecución pendiente por grupo).
 concurrency:
-  group: scrape
+  group: scrape-${{ inputs.site || 'all' }}
   cancel-in-progress: false
 
 jobs:
@@ -43,6 +45,17 @@ jobs:
           SITE: ${{ inputs.site }}
         run: |
           if [ -n "$SITE" ]; then npm run scrape -- --site "$SITE"; else npm run scrape; fi
+
+      - name: Clasificar productos nuevos (tipo de producto)
+        if: github.event_name == 'schedule' || inputs.mode == 'full'
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          # Opcional: sin clave se clasifica solo por reglas
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SITE: ${{ inputs.site }}
+        run: npm run classify
 
       - name: Prueba sin base de datos
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'dry'
