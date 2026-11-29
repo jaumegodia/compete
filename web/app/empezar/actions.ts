@@ -11,19 +11,29 @@ const field = (form: FormData, name: string) => String(form.get(name) ?? '').tri
 export async function startProject(form: FormData) {
   const session = await getSession();
   if (!session) redirect('/login?next=/empezar');
-  const competitors = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
-    .map((i) => ({ name: field(form, `c${i}_name`), url: field(form, `c${i}_url`) }))
-    .filter((c) => c.url);
-  const res = await createProjectFor(session, {
-    name: field(form, 'name'),
-    url: field(form, 'url'),
-    country: field(form, 'country'),
-    vertical: field(form, 'vertical'),
-    competitors,
-  });
+  // Sugeridos marcados ("dominio|nombre") y los añadidos a mano
+  const suggested = form
+    .getAll('sug')
+    .map(String)
+    .map((v) => {
+      const [domain, name] = v.split('|');
+      return { name: name ?? '', url: domain ?? '' };
+    });
+  const manual = Array.from({ length: 15 }, (_, i) => ({ name: field(form, `c${i}_name`), url: field(form, `c${i}_url`) })).filter((c) => c.url);
+  const competitors = [...suggested, ...manual];
+  const res =
+    competitors.length === 0
+      ? { error: 'Elige o añade al menos un competidor.' }
+      : await createProjectFor(session, {
+          name: field(form, 'name'),
+          url: field(form, 'url'),
+          country: field(form, 'country'),
+          vertical: field(form, 'vertical'),
+          competitors,
+        });
   if ('error' in res) {
-    const keep = new URLSearchParams();
-    for (const [k, v] of form.entries()) if (typeof v === 'string' && !k.startsWith('$')) keep.set(k, v);
+    const keep = new URLSearchParams({ paso: '2' });
+    for (const [k, v] of form.entries()) if (typeof v === 'string' && !k.startsWith('$') && k !== 'paso') keep.append(k, v);
     keep.set('error', res.error);
     redirect(`/empezar?${keep}`);
   }
