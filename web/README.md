@@ -55,6 +55,7 @@ Variables:
 - `SUPABASE_PUBLISHABLE_KEY`: clave pública, para la sesión de los usuarios.
 - `SITE_URL`: URL pública (enlaces de emails, vuelta de Google y Stripe). En Supabase, *Authentication → URL Configuration*: *Site URL* = esta URL y *Redirect URLs* = `<SITE_URL>/auth/callback`.
 - `GOOGLE_AUTH_ENABLED=1`: muestra el botón de Google.
+- `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD` (opcionales): sugerencia de competidores en el alta. DataForSEO Labs devuelve las webs que posicionan en las mismas búsquedas; se quedan las que comparten más del 1 % de sus keywords con la tuya (los medios y los grandes generalistas quedan por debajo del 0,3 %) y se descartan marketplaces y redes (`lib/competitor-ranking.ts`). Caché de 30 días por web y país en `competitor_suggestions`.
 - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`: pagos. Webhook en `<SITE_URL>/api/stripe/webhook` con los eventos `checkout.session.completed` y `customer.subscription.created|updated|deleted`.
 - `GITHUB_TOKEN` (opcional): token con permiso *Actions: write* sobre el repositorio para lanzar capturas desde el panel. `GITHUB_REPO` por defecto es `jaumegodia/compete`.
 
