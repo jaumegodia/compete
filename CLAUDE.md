@@ -2,18 +2,20 @@
 
 Inteligencia competitiva para e-commerce (SaaS). Repositorio: scrapers en TypeScript (`scrapers/`), esquema Supabase (`supabase/migrations/`), panel Next.js (`web/`, lee también `web/AGENTS.md`). Detalles en `README.md` y `web/README.md`.
 
-## Plan de trabajo
+## Plan de trabajo (Trello)
 
-- **`docs/ROADMAP.md` es la lista de tareas del proyecto.** Léela al empezar cualquier sesión.
-- Si el usuario no dice qué hacer, propón la siguiente tarea pendiente de la fase más baja que no esté bloqueada (`[!]`) ni a la espera de decisión (`[?]`).
-- Una tarea = una rama = un PR. Nombre de rama: `f1-1-esencial-9-euros` (ID + resumen).
-- En el mismo PR: marca la tarea como `[x]` en `docs/ROADMAP.md` y, si se tomó alguna decisión, añádela al «Registro de decisiones» con fecha.
-- Si al trabajar aparecen ideas o fallos nuevos, añádelos a «Bandeja de entrada»; no los implementes sin preguntar.
-- Antes de cerrar una tarea, comprueba su criterio «Hecho cuando».
+- **El plan y las tareas viven en el tablero de Trello «Compete»: https://trello.com/b/89oWU2zs/compete** (conector de Trello). Lee la tarjeta «📌 Cómo funciona este tablero» al empezar cualquier sesión.
+- Solo se coge trabajo de la lista **«✅ Lista para Claude Code»**. Si el usuario no dice qué hacer, propón la primera tarjeta de esa lista; si está vacía, propón la siguiente del Backlog de la fase más baja que no tenga la etiqueta roja (bloqueada o a la espera de una decisión) y espera su visto bueno.
+- Cada tarjeta trae el encargo completo: Parte 1 de auditoría (sin cambios, resultado en un comentario de la tarjeta) → esperar confirmación → Parte 2 de implementación. Antes de cerrar, comprueba su «Hecho cuando».
+- Una tarjeta = una rama = un PR. Nombre de rama: el que indica la tarjeta (`tarea/TXX-resumen`).
+- Al empezar, mueve la tarjeta a «En curso» y deja la rama en un comentario; al abrir el PR, muévela a «En revisión» con el enlace. «Hecho» solo lo mueve Jaume.
+- Si al trabajar aparecen ideas o fallos nuevos, crea una tarjeta en «📥 Bandeja»; no los implementes sin preguntar.
+- Las decisiones se apuntan en la tarjeta «📋 Registro de decisiones» con fecha.
+- Etiquetas: verde = Claude Code, amarillo = Jaume, naranja = Mario, rojo = bloqueada.
 
 ## Reuniones (Granola)
 
-Las reuniones con Mario se graban en Granola. Para pasar una reunión al plan, usa `/reunion <título o fecha>` (ver `.claude/commands/reunion.md`).
+Las reuniones con Mario se graban en Granola. Para pasar una reunión al tablero, usa `/reunion <título o fecha>` (ver `.claude/commands/reunion.md`).
 
 ## Convenciones
 
