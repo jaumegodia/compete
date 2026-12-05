@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { Badge, BrandDot, Card, PageHeader, Table, buttonClass, inputClass, primaryButtonClass } from '@/components/ui';
 import { brandColors, dateTime, num } from '@/lib/format';
 import { canDispatch } from '@/lib/github';
@@ -6,6 +7,7 @@ import { getProject } from '@/lib/project';
 import { getAllBrands } from '@/lib/queries';
 import { addBrand, addSite, deleteBrand, deleteProject, runCapture, setCompetitorPaused, setProjectPaused, setSiteActive, toggleCompetitor, updateProjectSettings } from './actions';
 import { COUNTRIES, VERTICALS } from '@/lib/markets';
+import { AccessWarning } from './access-warning';
 import { NewProjectForm } from './new-project-form';
 
 export const dynamic = 'force-dynamic';
@@ -15,9 +17,9 @@ export default async function Marcas({
   searchParams,
 }: {
   params: Promise<{ project: string }>;
-  searchParams: Promise<{ ok?: string; error?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; acc?: string; name?: string; url?: string }>;
 }) {
-  const [{ project: slug }, { ok, error }] = await Promise.all([params, searchParams]);
+  const [{ project: slug }, { ok, error, acc, name: accName, url: accUrl }] = await Promise.all([params, searchParams]);
   const [{ project, brands, sites, path, pausedBrandIds, session, workspace }, allBrands] = await Promise.all([getProject(slug), getAllBrands()]);
   const admin = session.isAdmin;
   const plan = workspace?.plan;
@@ -168,6 +170,20 @@ export default async function Marcas({
         })}
 
         <Card title={`Añadir un competidor de ${own?.name ?? project.name}`}>
+          <div id="anadir" className="scroll-mt-6" />
+          {acc && (
+            <Suspense fallback={<p className="mb-4 animate-pulse text-sm text-ink-3">Comprobando si {acc} se puede capturar y buscando alternativas…</p>}>
+              <AccessWarning
+                project={project.slug}
+                domain={acc}
+                name={accName ?? acc}
+                url={accUrl ?? acc}
+                ownUrl={sites.find((s) => s.brand_id === own?.id)?.base_url ?? null}
+                country={project.country}
+                exclude={sites.map((s) => host(s.base_url))}
+              />
+            </Suspense>
+          )}
           <form action={addBrand} className="grid gap-3 md:grid-cols-[1fr_1.4fr_auto] md:items-end">
             {projectField}
             <label className="flex flex-col gap-1 text-xs text-ink-2">

@@ -12,8 +12,11 @@
  */
 
 export type SiteAccessStatus = 'accessible' | 'shopping_only' | 'blocked';
+export type ProbeKind = 'home' | 'api' | 'robots' | 'sitemap' | 'page';
 
 export interface SiteAccessProbe {
+  /** Qué se probaba: la home, una API de plataforma, robots.txt, un sitemap o una ficha. */
+  kind: ProbeKind;
   url: string;
   status: number | null;
   /** Protección anti-bots detectada por cabeceras o contenido. */
@@ -87,6 +90,21 @@ export function pickProductUrl(locs: string[]): string | null {
   return locs.find((u) => PRODUCT_URL.test(pathOf(u)) && !EXCLUDE.test(pathOf(u))) ?? null;
 }
 
+/**
+ * Fichas a probar: la primera con pinta de ficha o, si ninguna encaja con los patrones conocidos (webs con
+ * fichas en /colchones/modelo-x), hasta `n` URLs repartidas por el sitemap, fuera de la home y de las excluidas.
+ */
+export function pickCandidatePages(locs: string[], n = 3): string[] {
+  const likely = pickProductUrl(locs);
+  if (likely) return [likely];
+  const pool = locs.filter((u) => {
+    const p = pathOf(u);
+    return p.length > 1 && !EXCLUDE.test(p);
+  });
+  if (pool.length <= n) return pool;
+  return Array.from({ length: n }, (_, i) => pool[Math.floor(((i + 1) * pool.length) / (n + 1))]);
+}
+
 /** ¿Hay un nodo JSON-LD de tipo Product en el HTML? */
 export function hasProductJsonLd(html: string): boolean {
   for (const m of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
@@ -129,18 +147,24 @@ export function classifyAccess(input: {
   if (api) return { ...base, status: 'accessible', platform: api, blockedBy: null, reason: api === 'shopify' ? 'Tienda Shopify con catálogo público.' : 'Tienda WooCommerce con Store API pública.' };
   if (productPage) return { ...base, status: 'accessible', platform: 'generic', blockedBy: null, reason: 'Las fichas de producto tienen datos estructurados (JSON-LD).' };
 
+  // Las APIs de plataforma no cuentan para el bloqueo: muchas webs responden 403 a rutas que no son suyas
+  const relevant = probes.filter((p) => p.kind !== 'api');
   const blockedBy = probes.find((p) => p.blockedBy)?.blockedBy ?? null;
-  const answered = probes.filter((p) => p.status !== null && p.status < 400);
-  const forbidden = probes.filter((p) => p.status === 403 || p.status === 429 || p.status === 503);
-  // Bloqueada: hay un desafío anti-bots, o nada respondió bien y algo respondió 403/429/503, o nada respondió
-  if (blockedBy || (!answered.length && forbidden.length)) {
+  const answered = relevant.filter((p) => p.status !== null && p.status < 400);
+  const isForbidden = (p: SiteAccessProbe) => p.status === 403 || p.status === 429 || p.status === 503;
+  const forbidden = relevant.filter(isForbidden);
+  // Bloqueada: desafío anti-bots; o la home o las fichas responden 403/429/503 (aunque robots.txt y el sitemap
+  // respondan, como en flex.es); o nada respondió bien y algo respondió 403/429/503
+  const keyForbidden = relevant.some((p) => (p.kind === 'home' || p.kind === 'page') && isForbidden(p));
+  if (blockedBy || keyForbidden || (!answered.length && forbidden.length)) {
     const codes = [...new Set(forbidden.map((p) => p.status))].join(', ');
+    const what = keyForbidden && answered.length ? 'la home y las fichas de producto' : 'la web';
     return {
       ...base,
       status: 'blocked',
       platform: null,
       blockedBy,
-      reason: `La web bloquea nuestra captura${blockedBy && blockedBy !== 'desconocida' ? ` (protección anti-bots: ${blockedBy})` : ' (protección anti-bots)'}${codes ? `: responde HTTP ${codes}` : ''}.`,
+      reason: `La web bloquea nuestra captura${blockedBy && blockedBy !== 'desconocida' ? ` (protección anti-bots: ${blockedBy})` : ' (protección anti-bots)'}${codes ? `: ${what} responde${what === 'la web' ? '' : 'n'} HTTP ${codes}` : ''}.`,
     };
   }
   if (!answered.length) {
@@ -163,11 +187,11 @@ export async function checkSiteAccess(rawUrl: string, opts: CheckOptions = {}): 
   const baseUrl = normalizeBase(rawUrl);
   const probes: SiteAccessProbe[] = [];
 
-  async function get(url: string, accept = '*/*'): Promise<{ status: number | null; text: string }> {
+  async function get(kind: ProbeKind, url: string, accept = '*/*'): Promise<{ status: number | null; text: string }> {
     const t0 = Date.now();
     const left = deadline - t0;
     if (left < 300) {
-      probes.push({ url, status: null, error: 'sin tiempo', ms: 0 });
+      probes.push({ kind, url, status: null, error: 'sin tiempo', ms: 0 });
       return { status: null, text: '' };
     }
     try {
@@ -178,10 +202,10 @@ export async function checkSiteAccess(rawUrl: string, opts: CheckOptions = {}): 
       });
       // Solo hace falta el principio de la respuesta (los sitemaps grandes pesan varios MB)
       const text = (await res.text()).slice(0, 2_000_000);
-      probes.push({ url, status: res.status, blockedBy: detectBlock(res.status, res.headers, text), ms: Date.now() - t0 });
+      probes.push({ kind, url, status: res.status, blockedBy: detectBlock(res.status, res.headers, text), ms: Date.now() - t0 });
       return { status: res.status, text };
     } catch (e) {
-      probes.push({ url, status: null, error: (e as Error).name === 'TimeoutError' ? 'tiempo agotado' : (e as Error).message, ms: Date.now() - t0 });
+      probes.push({ kind, url, status: null, error: (e as Error).name === 'TimeoutError' ? 'tiempo agotado' : (e as Error).message, ms: Date.now() - t0 });
       return { status: null, text: '' };
     }
   }
@@ -195,43 +219,43 @@ export async function checkSiteAccess(rawUrl: string, opts: CheckOptions = {}): 
   };
 
   async function shopify(): Promise<boolean> {
-    const r = await get(`${baseUrl}/products.json?limit=1`, 'application/json');
+    const r = await get('api', `${baseUrl}/products.json?limit=1`, 'application/json');
     const data = r.status === 200 ? (json(r.text) as { products?: unknown[] } | null) : null;
     return Array.isArray(data?.products) && data.products.length > 0;
   }
 
   async function woo(): Promise<boolean> {
-    const r = await get(`${baseUrl}/wp-json/wc/store/v1/products?per_page=1`, 'application/json');
+    const r = await get('api', `${baseUrl}/wp-json/wc/store/v1/products?per_page=1`, 'application/json');
     const data = r.status === 200 ? json(r.text) : null;
     return Array.isArray(data) && data.length > 0;
   }
 
   /** robots.txt → sitemap (y un hijo de producto si es un índice) → una ficha → ¿JSON-LD Product? */
   async function productPage(): Promise<boolean> {
-    const robots = await get(`${baseUrl}/robots.txt`, 'text/plain');
+    const robots = await get('robots', `${baseUrl}/robots.txt`, 'text/plain');
     const declared = robots.status === 200 ? [...robots.text.matchAll(/^\s*sitemap:\s*(\S+)/gim)].map((m) => m[1]) : [];
     const sitemaps = declared.length ? declared : [`${baseUrl}/sitemap.xml`];
     let locs: string[] = [];
     for (const sm of sitemaps.slice(0, 2)) {
-      const r = await get(sm, 'application/xml,text/xml');
+      const r = await get('sitemap', sm, 'application/xml,text/xml');
       if (r.status !== 200) continue;
       locs = extractLocs(r.text);
       if (/<sitemapindex[\s>]/i.test(r.text)) {
         // Sin la palabra «sitemap», que contiene «item» y haría que todos parecieran de producto
         const child = locs.find((l) => PRODUCT_SITEMAP_HINT.test(pathOf(l).replace(/sitemap/gi, ''))) ?? locs[0];
         if (!child) continue;
-        const c = await get(child, 'application/xml,text/xml');
+        const c = await get('sitemap', child, 'application/xml,text/xml');
         locs = c.status === 200 ? extractLocs(c.text) : [];
       }
-      if (pickProductUrl(locs)) break;
+      if (pickCandidatePages(locs).length) break;
     }
-    const page = pickProductUrl(locs);
-    if (!page) return false;
-    const r = await get(page, 'text/html');
-    return r.status === 200 && hasProductJsonLd(r.text);
+    const pages = pickCandidatePages(locs);
+    if (!pages.length) return false;
+    const results = await Promise.all(pages.map((p) => get('page', p, 'text/html')));
+    return results.some((r) => r.status === 200 && hasProductJsonLd(r.text));
   }
 
-  const home = get(baseUrl, 'text/html');
+  const home = get('home', baseUrl, 'text/html');
   const [isShopify, isWoo, hasPage] = await Promise.all([shopify(), woo(), productPage(), home]);
   return classifyAccess({
     url: baseUrl,

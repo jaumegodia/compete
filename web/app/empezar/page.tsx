@@ -3,7 +3,9 @@ import { Suspense } from 'react';
 import { Notice, fieldClass, submitClass } from '@/components/auth-shell';
 import { LogoMark } from '@/components/logo';
 import { requireSession } from '@/lib/auth';
+import { checkCompetitorsAccess } from '@/lib/access';
 import { suggestionsEnabled } from '@/lib/competitors';
+import { ACCESS_LABEL, type SiteAccessResult } from '@/lib/site-access';
 import { getLocale } from '@/lib/i18n';
 import { COUNTRIES, VERTICALS, marketByCode } from '@/lib/markets';
 import { getOwnProjects, projectPath } from '@/lib/project';
@@ -37,6 +39,8 @@ const T = {
     submit: 'Crear proyecto y empezar a capturar',
     back: 'Volver a mis proyectos',
     after: 'La primera captura tarda de unos minutos a una hora según el tamaño de cada catálogo. Los cambios de precio y promociones se registran a partir del segundo día.',
+    accTitle: 'Algunas webs no se pueden capturar directamente',
+    accHint: 'Te recomendamos cambiarlas por competidores marcados como «Accesible» en los sugeridos. Si quieres seguirlas igualmente, vuelve a pulsar el botón: intentaremos seguir sus precios vía Google Shopping.',
   },
   en: {
     title: 'Set up your first project',
@@ -61,6 +65,8 @@ const T = {
     submit: 'Create project and start capturing',
     back: 'Back to my projects',
     after: 'The first capture takes from a few minutes to an hour depending on catalogue size. Price and promotion changes are tracked from day two.',
+    accTitle: 'Some sites cannot be captured directly',
+    accHint: 'We recommend replacing them with suggested competitors marked «Accessible». To track them anyway, press the button again: we will try to follow their prices via Google Shopping.',
   },
 };
 
@@ -90,6 +96,11 @@ export default async function Empezar({ searchParams }: { searchParams: Promise<
     }
   }
   const back = new URLSearchParams({ name, url, country, vertical });
+  // Webs con aviso de accesibilidad (vuelta desde startProject): se explican y, si se reenvía, se aceptan
+  const warned = step === 2 ? many(sp.acc) : [];
+  const access = warned.length ? await checkCompetitorsAccess(warned) : new Map<string, SiteAccessResult | null>();
+  const accepted = [...new Set([...many(sp.acc_ok), ...warned])];
+  const restoring = Boolean(one(sp.error)) || warned.length > 0;
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
@@ -150,6 +161,26 @@ export default async function Empezar({ searchParams }: { searchParams: Promise<
           {Object.entries({ name, url, country, vertical }).map(([k, v]) => (
             <input key={k} type="hidden" name={k} value={v} />
           ))}
+          {accepted.map((d) => (
+            <input key={d} type="hidden" name="acc_ok" value={d} />
+          ))}
+          {warned.length > 0 && (
+            <div className="rounded-md border border-line bg-warn-soft px-3 py-2.5 text-sm text-warn">
+              <div className="font-semibold">{t.accTitle}</div>
+              <ul className="my-1.5 list-disc pl-5">
+                {warned.map((d) => {
+                  const r = access.get(d);
+                  return (
+                    <li key={d}>
+                      <strong>{d}</strong>
+                      {r ? `: ${ACCESS_LABEL[r.status][locale]}. ${r.reason}` : ''}
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="text-xs">{t.accHint}</p>
+            </div>
+          )}
           <div className="flex items-center justify-between gap-3 rounded-md bg-sunken px-3 py-2 text-sm">
             <span className="min-w-0 truncate">
               <strong>{name}</strong> · {url} · {marketByCode(country)[locale]}
@@ -169,7 +200,8 @@ export default async function Empezar({ searchParams }: { searchParams: Promise<
                     url={url}
                     country={country}
                     max={max}
-                    selected={one(sp.error) ? many(sp.sug).map((v) => v.split('|')[0]) : null}
+                    selected={restoring ? many(sp.sug).map((v) => v.split('|')[0]) : null}
+                    locale={locale}
                     t={t}
                   />
                 </Suspense>

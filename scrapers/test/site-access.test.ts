@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkSiteAccess, detectBlock, hasProductJsonLd, pickProductUrl } from '../../web/lib/site-access.js';
+import { checkSiteAccess, detectBlock, hasProductJsonLd, pickCandidatePages, pickProductUrl } from '../../web/lib/site-access.js';
 
 type Route = { status: number; body?: string; headers?: Record<string, string> };
 
@@ -65,6 +65,46 @@ describe('comprobación de accesibilidad', () => {
     expect(res.reason).toMatch(/anti-bots: Cloudflare/);
   });
 
+  it('robots y sitemap responden pero la home y las fichas dan 403 (flex.es real, 5 dic) → no accesible', async () => {
+    const res = await checkSiteAccess('https://www.flex.es', {
+      fetchImpl: fakeFetch({
+        'https://www.flex.es': { status: 403, body: 'Forbidden' },
+        'https://www.flex.es/products.json?limit=1': { status: 403 },
+        'https://www.flex.es/wp-json/wc/store/v1/products?per_page=1': { status: 403 },
+        'https://www.flex.es/robots.txt': { status: 200, body: 'Sitemap: https://www.flex.es/media/sitemap.xml' },
+        'https://www.flex.es/media/sitemap.xml': { status: 200, body: '<urlset><url><loc>https://www.flex.es/catalog/product/view/id/66536</loc></url></urlset>' },
+        'https://www.flex.es/catalog/product/view/id/66536': { status: 403 },
+      }),
+    });
+    expect(res.status).toBe('blocked');
+    expect(res.reason).toMatch(/home y las fichas de producto responden HTTP 403/);
+  });
+
+  it('fichas sin patrón conocido (/colchones/modelo): prueba varias URLs del sitemap → accesible', async () => {
+    const urls = ['/', '/colchones', '/colchones/original', '/colchones/hybrid', '/almohadas/premium', '/blog/dormir'].map((p) => `https://emma.es${p}`);
+    const ld = '<script type="application/ld+json">{"@type":"Product","name":"X"}</script>';
+    const res = await checkSiteAccess('emma.es', {
+      fetchImpl: fakeFetch({
+        'https://emma.es': { status: 200, body: '<html></html>' },
+        'https://emma.es/sitemap.xml': { status: 200, body: `<urlset>${urls.map((u) => `<url><loc>${u}</loc></url>`).join('')}</urlset>` },
+        'https://emma.es/colchones/hybrid': { status: 200, body: ld },
+        'https://emma.es/colchones/original': { status: 200, body: ld },
+        'https://emma.es/almohadas/premium': { status: 200, body: ld },
+      }),
+    });
+    expect(res).toMatchObject({ status: 'accessible', platform: 'generic' });
+  });
+
+  it('una API de plataforma con 403 no basta para dar la web por bloqueada', async () => {
+    const res = await checkSiteAccess('normal.es', {
+      fetchImpl: fakeFetch({
+        'https://normal.es': { status: 200, body: '<html></html>' },
+        'https://normal.es/products.json?limit=1': { status: 403 },
+      }),
+    });
+    expect(res.status).toBe('shopping_only');
+  });
+
   it('403 sin cabeceras conocidas en todas las peticiones → no accesible', async () => {
     const res = await checkSiteAccess('maxcolchon.com', { fetchImpl: (async () => new Response('Forbidden', { status: 403 })) as unknown as typeof fetch });
     expect(res.status).toBe('blocked');
@@ -106,6 +146,7 @@ describe('piezas de la comprobación', () => {
   it('elige una ficha del sitemap y descarta blog y páginas legales', () => {
     expect(pickProductUrl(['https://a.es/blog/products/x', 'https://a.es/', 'https://a.es/products/colchon'])).toBe('https://a.es/products/colchon');
     expect(pickProductUrl(['https://a.es/contacto'])).toBeNull();
+    expect(pickCandidatePages(['https://a.es/', 'https://a.es/contacto', 'https://a.es/colchones/x'])).toEqual(['https://a.es/colchones/x']);
   });
 
   it('encuentra Product en JSON-LD, también en arrays y @graph', () => {

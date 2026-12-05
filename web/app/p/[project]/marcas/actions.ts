@@ -2,7 +2,9 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { checkCompetitorsAccess } from '@/lib/access';
 import { getSession, type Session } from '@/lib/auth';
+import { bareDomain } from '@/lib/competitor-ranking';
 import { db, must } from '@/lib/db';
 import { dispatchCapture } from '@/lib/github';
 import { brandForUrl, createProjectFor, normalizeUrl } from '@/lib/projects-admin';
@@ -85,6 +87,16 @@ export async function addBrand(form: FormData) {
     back(slug, (e as Error).message, true);
   }
   await checkCompetitorLimit(project, session);
+  // F2.1/F2.2: si la web no se puede capturar, se avisa con alternativas antes de darla de alta.
+  // acc_ok=1: el usuario ya ha visto el aviso (o eligió una alternativa comprobada) y quiere seguir.
+  if (form.get('acc_ok') !== '1') {
+    const domain = bareDomain(url);
+    const res = (await checkCompetitorsAccess([url])).get(domain);
+    if (res && res.status !== 'accessible') {
+      revalidatePath('/', 'layout');
+      redirect(`${projectPath(slug, '/marcas')}?${new URLSearchParams({ acc: domain, name, url })}#anadir`);
+    }
+  }
   const brand = await brandForUrl(name, url);
   if (brand.id === project.own_brand_id) back(slug, `${url} es la web de tu propia marca en este proyecto.`, true);
   must(await db().from('project_competitors').upsert({ project_id: project.id, brand_id: brand.id, paused_at: null }), 'link');
