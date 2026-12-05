@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { signOut } from '@/app/(auth)/actions';
 import { Logo } from '@/components/logo';
 import { ProjectSwitcher, SideNav, TopNav } from '@/components/nav';
+import { lockedPaths } from '@/lib/plan-features';
 import { getProject, getProjects, projectPath } from '@/lib/project';
 
 export default async function ProjectLayout({ children, params }: { children: React.ReactNode; params: Promise<{ project: string }> }) {
@@ -13,6 +14,7 @@ export default async function ProjectLayout({ children, params }: { children: Re
   const options = projects.map((p) => ({ slug: p.slug, name: p.name }));
   const home = projectPath(project.slug);
   const trialLeft = workspace?.trial_days_left;
+  const locked = lockedPaths(workspace?.plan ?? null, { isAdmin: session.isAdmin });
 
   const account = (
     <div className="flex items-center gap-3 text-[12px]">
@@ -32,7 +34,7 @@ export default async function ProjectLayout({ children, params }: { children: Re
           <Logo size={28} />
         </Link>
         <ProjectSwitcher projects={options} current={project.slug} />
-        <SideNav base={home} />
+        <SideNav base={home} locked={locked} />
         <div className="mt-auto flex flex-col gap-2 px-2.5">
           <div className="truncate text-[11px] text-night-ink/60" title={session.email}>
             {session.email}
@@ -49,7 +51,7 @@ export default async function ProjectLayout({ children, params }: { children: Re
             </Link>
             <ProjectSwitcher projects={options} current={project.slug} compact />
           </div>
-          <TopNav base={home} />
+          <TopNav base={home} locked={locked} />
         </header>
         {trialLeft !== null && trialLeft !== undefined && (
           <div className="border-b border-line bg-accent-soft px-4 py-2 text-center text-sm text-ink-2 md:px-10">

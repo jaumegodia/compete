@@ -3,7 +3,8 @@ import { Badge, BrandDot, Card, Empty, PageHeader, Table, buttonClass, inputClas
 import { TrafficChart, type TrafficPoint } from '@/components/traffic-chart';
 import { db, fetchAll, must } from '@/lib/db';
 import { brandColors, date, diffPct, num, pct } from '@/lib/format';
-import { getProject } from '@/lib/project';
+import { ModuleLocked } from '@/components/module-locked';
+import { getProject, moduleAccess } from '@/lib/project';
 
 export const dynamic = 'force-dynamic';
 
@@ -86,7 +87,11 @@ export default async function Trafico({
   const metric: Metric = sp.metrica && sp.metrica in METRICS ? (sp.metrica as Metric) : 'organic_etv';
   const range = sp.rango && sp.rango in RANGES ? sp.rango : '24';
 
-  const { brands, sites, path } = await getProject(project);
+  const ctx = await getProject(project);
+  const access = await moduleAccess(ctx, '/trafico');
+  // Sin la feature en el plan no se consulta ningún dato del módulo
+  if (!access.allowed) return <ModuleLocked title="Tráfico y SEO" access={access} />;
+  const { brands, sites, path } = ctx;
   const colors = brandColors(brands);
   const brandOfSite = new Map(sites.map((s) => [s.id, s.brand_id]));
   const siteIds = sites.filter((s) => s.active).map((s) => s.id);

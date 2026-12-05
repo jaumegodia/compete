@@ -79,7 +79,8 @@ export function ProjectSwitcher({
   );
 }
 
-export function SideNav({ base }: { base: string }) {
+/** `locked`: rutas que el plan no incluye; se siguen enseñando, con candado, para que se vea lo que falta. */
+export function SideNav({ base, locked = [] }: { base: string; locked?: string[] }) {
   const path = usePathname();
   return (
     <nav className="flex flex-col gap-5">
@@ -100,6 +101,11 @@ export function SideNav({ base }: { base: string }) {
                 >
                   {active && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-volt" aria-hidden />}
                   {n.label}
+                  {locked.includes(n.href) && (
+                    <span className="ml-1.5 text-[11px] opacity-60" title="No incluido en tu plan" aria-label="No incluido en tu plan">
+                      🔒
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -110,7 +116,7 @@ export function SideNav({ base }: { base: string }) {
   );
 }
 
-export function TopNav({ base }: { base: string }) {
+export function TopNav({ base, locked = [] }: { base: string; locked?: string[] }) {
   const path = usePathname();
   return (
     <nav className="flex gap-1 overflow-x-auto px-3 pb-2 text-sm">
@@ -123,6 +129,7 @@ export function TopNav({ base }: { base: string }) {
             className={`whitespace-nowrap rounded-full px-3 py-1 ${active ? 'bg-volt font-medium text-night' : 'text-night-ink'}`}
           >
             {n.label}
+            {locked.includes(n.href) && <span className="ml-1 opacity-60" aria-label="No incluido en tu plan">🔒</span>}
           </Link>
         );
       })}

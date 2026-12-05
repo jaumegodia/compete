@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { Badge, BrandDot, Card, Empty, PageHeader, Table, buttonClass, inputClass } from '@/components/ui';
 import { db, fetchAll, must } from '@/lib/db';
 import { brandColors, date, num, pct } from '@/lib/format';
-import { getProject } from '@/lib/project';
+import { ModuleLocked } from '@/components/module-locked';
+import { getProject, moduleAccess } from '@/lib/project';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +38,11 @@ export default async function Resenas({
   searchParams: Promise<{ marca?: string; notas?: string }>;
 }) {
   const [{ project }, sp] = await Promise.all([params, searchParams]);
-  const { brands, sites, path } = await getProject(project);
+  const ctx = await getProject(project);
+  const access = await moduleAccess(ctx, '/resenas');
+  // Sin la feature en el plan no se consulta ningún dato del módulo
+  if (!access.allowed) return <ModuleLocked title="Reseñas" access={access} />;
+  const { brands, sites, path } = ctx;
   const colors = brandColors(brands);
   const brandOfSite = new Map(sites.map((s) => [s.id, s.brand_id]));
   const siteIds = sites.filter((s) => s.active).map((s) => s.id);
