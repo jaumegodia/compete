@@ -19,7 +19,8 @@
     "ads": "tsx scrapers/src/ads.ts",
     "ads:dry": "tsx scrapers/src/ads.ts --dry-run",
     "classify": "tsx scrapers/src/classify.ts",
-    "classify:dry": "tsx scrapers/src/classify.ts --dry-run"
+    "classify:dry": "tsx scrapers/src/classify.ts --dry-run",
+    "check-access": "tsx scrapers/src/check-access.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
