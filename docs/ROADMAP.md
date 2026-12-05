@@ -6,7 +6,7 @@
 
 **Estados:** `[ ]` pendiente · `[~]` en curso · `[x]` hecho · `[?]` falta una decisión (ver «Decisión») · `[!]` bloqueado (ver «Bloqueo»)
 
-Última actualización: 2026-12-01 (reunión con Mario «Experta, Compete, Nubi y Toti»)
+Última actualización: 2026-12-05 (F1.1: Esencial a 9 €)
 
 ---
 
@@ -20,12 +20,12 @@
 
 ## Fase 1 · Planes y precios (alinear con la reunión del 1 dic)
 
-Hoy en `plans`: Esencial 19 € (1 proyecto, 3 competidores, catálogo + promos) · Crecimiento 49 € (2 / 6, + reseñas + anuncios) · Pro 99 € (5 / 15, + SEO + alertas).
+Hoy en `plans`: Esencial 9 € (1 proyecto, 3 competidores, catálogo + promos) · Crecimiento 49 € (2 / 6, + reseñas + anuncios) · Pro 99 € (5 / 15, + SEO + alertas).
 Acordado con Mario: **9 €** básico (1 / 3) · **49 €** (2 / 6 + Trustpilot + Google Ads) · **99 €** agencia.
 
-- [ ] **F1.1 Esencial a 9 €/mes.** Migración que actualiza `plans` (basic: `monthly_eur = 9`), nuevo precio en Stripe y `stripe_price_monthly`; textos de `/precios`.
+- [~] **F1.1 Esencial a 9 €/mes.** Migración que actualiza `plans` (basic: 9 €/mes, 90 €/año) ✓; `/precios` lee los precios de `plans`, sin textos fijos ✓. Falta el precio en Stripe y `stripe_price_monthly` / `stripe_price_yearly`.
   Hecho cuando: `/precios` muestra 9 €, el checkout cobra 9 € en modo test y el webhook asigna `basic`.
-  - [?] Decisión: precio anual del Esencial (¿90 €?).
+  - [!] Bloqueo: Compete aún no tiene precios en Stripe (ningún plan tiene `stripe_price_*`) y la cuenta de Stripe accesible desde Claude es la de otro proyecto. Hace falta crear los productos y precios de Compete en su cuenta (modo test) o conectar esa cuenta.
 - [ ] **F1.2 Pro → «Agencia» 99 €.** Renombrar el plan y revisar límites (hoy 5 proyectos / 15 competidores).
   - [?] Decisión: límites del plan Agencia y si incluye informes de marca blanca.
 - [ ] **F1.3 Comprobar que los límites se aplican.** `max_projects`, `max_competitors` y `features` se respetan en el alta, en `/p/[project]/marcas` y en las páginas de cada módulo (reseñas, publicidad, tráfico). Añadir tests.
@@ -85,9 +85,12 @@ Idea de Mario: que Compete funcione como un analista de marketing que vigila pro
 
 Ideas sin asignar a fase. Formato: `- (AAAA-MM-DD, origen) idea`.
 
+- (2026-12-05, F1.1) Las `features` del plan no se comprueban en ninguna página: hoy un Esencial ve reseñas, anuncios y tráfico. Se resuelve en F1.3.
+
 - (2026-12-01, reunión Mario) Usar una sola sociedad para todos los proyectos (Stripe, ingresos y Google Ads), pendiente de consultar con Claudia. Si se aprueba, revisar la cuenta de Stripe y los datos fiscales de Compete.
 
 ## Registro de decisiones
 
 - 2026-12-01 · Entrada a 9 €/mes; 49 € con reseñas y anuncios; 99 € para agencias. (Reunión con Mario.)
 - 2026-12-01 · GEO se aplaza hasta consolidar usuarios y planes. (Reunión con Mario.)
+- 2026-12-05 · Esencial anual a 90 € (10 × 9 €, mantiene los «2 meses gratis» del resto de planes). (Jaume.)
