@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'full = guarda en Supabase · dry = solo prueba, sin base de datos · promos = solo promociones de la home, sin base de datos'
+        description: 'full = guarda en Supabase · dry = solo prueba, sin base de datos · promos = solo promociones de la home, sin base de datos · access = solo comprueba si las webs son accesibles'
         type: choice
-        options: [full, dry, promos]
+        options: [full, dry, promos, access]
         default: full
       site:
         description: 'Filtrar por texto de la URL, varios separados por comas (vacío = todas). En modo dry, URLs separadas por espacios.'
@@ -75,6 +75,12 @@ jobs:
           for url in $SITES; do
             npm run scrape:dry -- --url "$url" --promos-only || echo "::warning::Fallo en $url"
           done
+
+      - name: Comprobación de accesibilidad (sin base de datos)
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'access'
+        env:
+          SITES: ${{ inputs.site || 'https://www.flex.es https://www.maxcolchon.com https://comounamarmota.com' }}
+        run: npm run check-access -- $SITES
 
       - uses: actions/upload-artifact@v4
         if: always() && hashFiles('out/**') != ''
