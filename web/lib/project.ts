@@ -1,8 +1,9 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { getSession, type Session, type Workspace } from './auth';
+import { getPlans, getSession, type Plan, type Session, type Workspace } from './auth';
 import { db, must } from './db';
+import { checkModule, type GatedModule, type ModuleAccess } from './plan-features';
 import { getAllBrands, getSites, type BrandSummary, type Site } from './queries';
 
 /**
@@ -95,3 +96,12 @@ export const getProject = cache(async (slug: string): Promise<ProjectContext> =>
     path: (p = '') => projectPath(project.slug, p),
   };
 });
+
+/**
+ * ¿Incluye el plan del proyecto este módulo (reseñas, publicidad, tráfico)? Se mira el plan del
+ * workspace dueño del proyecto; el admin lo ve todo. Las páginas lo comprueban antes de consultar datos.
+ */
+export async function moduleAccess(ctx: Pick<ProjectContext, 'workspace' | 'session'>, module: GatedModule): Promise<ModuleAccess & { upgrade: Plan | null }> {
+  const plans = await getPlans();
+  return checkModule(module, ctx.workspace?.plan ?? null, plans, { isAdmin: ctx.session.isAdmin }) as ModuleAccess & { upgrade: Plan | null };
+}

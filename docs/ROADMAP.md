@@ -28,8 +28,9 @@ Acordado con Mario: **9 €** básico (1 / 3) · **49 €** (2 / 6 + Trustpilot 
   - [?] Decisión: precio anual del Esencial (¿90 €?).
 - [ ] **F1.2 Pro → «Agencia» 99 €.** Renombrar el plan y revisar límites (hoy 5 proyectos / 15 competidores).
   - [?] Decisión: límites del plan Agencia y si incluye informes de marca blanca.
-- [ ] **F1.3 Comprobar que los límites se aplican.** `max_projects`, `max_competitors` y `features` se respetan en el alta, en `/p/[project]/marcas` y en las páginas de cada módulo (reseñas, publicidad, tráfico). Añadir tests.
+- [x] **F1.3 Comprobar que los límites se aplican.** `max_projects`, `max_competitors` y `features` se respetan en el alta, en `/p/[project]/marcas` y en las páginas de cada módulo (reseñas, publicidad, tráfico). Añadir tests.
   Hecho cuando: un workspace `basic` no puede crear un 2.º proyecto ni un 4.º competidor, y no ve datos de reseñas ni anuncios.
+  Hecho (2026-12-05): reglas en `web/lib/plan-features.ts` con tests (`npm test` en `web/`); las páginas de reseñas, publicidad y tráfico no consultan datos si el plan no incluye la feature y muestran «No incluido en tu plan» (base para F1.4).
 - [ ] **F1.4 Exprimir el básico: módulos bloqueados como gancho.** En Esencial, las páginas de reseñas, publicidad y tráfico muestran una vista previa difuminada con un dato real («Tu competidor X lanzó 21 anuncios nuevos esta semana») y un botón para mejorar el plan.
   Hecho cuando: cada módulo bloqueado enseña al menos un dato real y enlaza al checkout del plan siguiente.
 
@@ -91,3 +92,4 @@ Ideas sin asignar a fase. Formato: `- (AAAA-MM-DD, origen) idea`.
 
 - 2026-12-01 · Entrada a 9 €/mes; 49 € con reseñas y anuncios; 99 € para agencias. (Reunión con Mario.)
 - 2026-12-01 · GEO se aplaza hasta consolidar usuarios y planes. (Reunión con Mario.)
+- 2026-12-05 · Cada módulo depende de una feature de `plans.features`: Reseñas → `reviews`, Publicidad → `ads`, Tráfico y SEO → `seo`. Con los planes actuales, Tráfico queda solo en Pro/Agencia (99 €). Los módulos no incluidos siguen en el menú con un candado, para que se vea lo que falta. El admin lo ve todo. (F1.3, pendiente de que Jaume lo confirme en la revisión.)

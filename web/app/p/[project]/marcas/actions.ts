@@ -6,6 +6,7 @@ import { getSession, type Session } from '@/lib/auth';
 import { db, must } from '@/lib/db';
 import { dispatchCapture } from '@/lib/github';
 import { brandForUrl, createProjectFor, normalizeUrl } from '@/lib/projects-admin';
+import { canAddCompetitor } from '@/lib/plan-features';
 import { getProject, projectPath, type Project } from '@/lib/project';
 
 /** Vuelve a Marcas y webs del proyecto con un aviso. */
@@ -54,7 +55,7 @@ async function activeCompetitors(projectId: string): Promise<number> {
 async function checkCompetitorLimit(project: Project, session: Session) {
   if (session.isAdmin) return;
   const plan = await planOf(project.workspace_id);
-  if ((await activeCompetitors(project.id)) >= plan.max_competitors) {
+  if (!canAddCompetitor(plan, await activeCompetitors(project.id))) {
     back(project.slug, `Tu plan ${plan.name} permite ${plan.max_competitors} competidores por proyecto. Pausa uno o cambia de plan en Cuenta.`, true);
   }
 }

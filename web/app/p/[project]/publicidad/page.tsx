@@ -2,7 +2,8 @@ import { Badge, BrandDot, Card, Empty, PageHeader, Table, buttonClass, inputClas
 import { TrafficChart, type TrafficPoint } from '@/components/traffic-chart';
 import { db, fetchAll } from '@/lib/db';
 import { brandColors, date, num } from '@/lib/format';
-import { getProject } from '@/lib/project';
+import { ModuleLocked } from '@/components/module-locked';
+import { getProject, moduleAccess } from '@/lib/project';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,7 +48,11 @@ export default async function Publicidad({
   searchParams: Promise<{ marca?: string; formato?: string }>;
 }) {
   const [{ project }, sp] = await Promise.all([params, searchParams]);
-  const { brands, sites } = await getProject(project);
+  const ctx = await getProject(project);
+  const access = await moduleAccess(ctx, '/publicidad');
+  // Sin la feature en el plan no se consulta ningún dato del módulo
+  if (!access.allowed) return <ModuleLocked title="Publicidad" access={access} />;
+  const { brands, sites } = ctx;
   const colors = brandColors(brands);
   const brandOfSite = new Map(sites.map((s) => [s.id, s.brand_id]));
   const siteIds = sites.filter((s) => s.active).map((s) => s.id);

@@ -2,6 +2,7 @@ import 'server-only';
 import type { Session } from './auth';
 import { db, must } from './db';
 import { dispatchCapture } from './github';
+import { canAddProject } from './plan-features';
 
 // Altas de proyectos y marcas. No es un archivo 'use server': estas funciones confían en la sesión que
 // reciben y nunca deben poder llamarse directamente desde el navegador.
@@ -58,7 +59,7 @@ export async function createProjectFor(session: Session, input: NewProjectInput)
   if (!session.isAdmin) {
     if (!ws.live) return { error: 'Tu prueba o suscripción ha terminado. Elige un plan en Cuenta para seguir.' };
     const { count } = await db().from('projects').select('id', { count: 'exact', head: true }).eq('workspace_id', ws.id);
-    if ((count ?? 0) >= ws.plan.max_projects) {
+    if (!canAddProject(ws.plan, count ?? 0)) {
       return { error: `Tu plan ${ws.plan.name} permite ${ws.plan.max_projects} proyecto${ws.plan.max_projects === 1 ? '' : 's'}. Cambia de plan en Cuenta para crear más.` };
     }
   }
