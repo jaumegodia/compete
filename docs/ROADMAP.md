@@ -37,9 +37,10 @@ Acordado con Mario: **9 €** básico (1 / 3) · **49 €** (2 / 6 + Trustpilot 
 
 Caso real: Flex y Maxcolchón bloquean el scraper (403 anti-bots). Hoy se resuelve a mano pasando la web a `google_shopping`. Un cliente no puede hacerlo.
 
-- [ ] **F2.1 Comprobación de accesibilidad al añadir un competidor.** Al elegir un competidor en `/empezar` o en `marcas`, una prueba rápida (robots.txt, sitemap, `products.json` / Store API, una ficha con JSON-LD) devuelve `accesible` / `solo vía Google Shopping` / `no accesible`, reutilizando la detección y los diagnósticos de `scrapers/`.
+- [x] **F2.1 Comprobación de accesibilidad al añadir un competidor.** Al elegir un competidor en `/empezar` o en `marcas`, una prueba rápida (robots.txt, sitemap, `products.json` / Store API, una ficha con JSON-LD) devuelve `accesible` / `solo vía Google Shopping` / `no accesible`, reutilizando la detección y los diagnósticos de `scrapers/`.
   Hecho cuando: con flex.es y maxcolchon.com devuelve «no accesible por captura directa» en menos de 15 s.
-- [ ] **F2.2 Aviso y alternativas en el alta.** Si un competidor no es accesible, avisar con un mensaje claro y proponer competidores alternativos accesibles de `competitor_suggestions`, ordenados por `competitor-ranking`.
+  Hecho (2026-12-05): `web/lib/site-access.ts`; se prueba con `npm run check-access -- <webs>` o con el modo `access` del workflow de captura.
+- [x] **F2.2 Aviso y alternativas en el alta.** Si un competidor no es accesible, avisar con un mensaje claro y proponer competidores alternativos accesibles de `competitor_suggestions`, ordenados por `competitor-ranking`.
 - [ ] **F2.3 Respaldo automático con Google Shopping.** Si la captura directa falla, buscar el vendedor en Google Shopping (DataForSEO) y, si aparece, configurar la web como `google_shopping` sin intervención (`seller`, `brand`, `queries`).
   Hecho cuando: añadir maxcolchon.com desde cero termina con productos en la base sin tocar SQL.
 - [ ] **F2.4 Aviso cuando una web deja de ser accesible.** Si `scrape_runs` registra «Web bloqueada por protección anti-bots» en una web que antes funcionaba, mostrar un aviso en el panel del proyecto (y en el email semanal, F4.3).
@@ -85,9 +86,13 @@ Idea de Mario: que Compete funcione como un analista de marketing que vigila pro
 
 Ideas sin asignar a fase. Formato: `- (AAAA-MM-DD, origen) idea`.
 
+- (2026-12-05, F2.1) En `scrapers/src/adapters/generic.ts`, `PRODUCT_SITEMAP_HINT` (`/item/`) encaja con cualquier URL que contenga «sitemap» (s-item-ap), así que no prioriza los sitemaps de producto. Inofensivo pero inútil; corregirlo como en `site-access.ts`.
+- (2026-12-05, F2.1) Los motivos de la comprobación de accesibilidad solo están en español (la etiqueta sí está traducida).
+- (2026-12-05, F2.1) La comprobación corre en el servidor del panel (Render) y la captura en GitHub Actions: con IPs distintas, una web podría bloquear a una y no a la otra. Vigilarlo con F2.4.
 - (2026-12-01, reunión Mario) Usar una sola sociedad para todos los proyectos (Stripe, ingresos y Google Ads), pendiente de consultar con Claudia. Si se aprueba, revisar la cuenta de Stripe y los datos fiscales de Compete.
 
 ## Registro de decisiones
 
 - 2026-12-01 · Entrada a 9 €/mes; 49 € con reseñas y anuncios; 99 € para agencias. (Reunión con Mario.)
 - 2026-12-01 · GEO se aplaza hasta consolidar usuarios y planes. (Reunión con Mario.)
+- 2026-12-05 · Accesibilidad de una web (F2.1): «accesible» si hay API pública (Shopify/WooCommerce) o una ficha con JSON-LD Product; «no accesible por captura directa» si hay desafío anti-bots o la home o las fichas responden 403/429/503; «solo vía Google Shopping» si la web responde pero no hay datos de producto legibles. El aviso no impide añadir la web: el usuario puede seguirla igualmente. (Claude, pendiente de revisar por Jaume.)
